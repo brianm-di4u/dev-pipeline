@@ -14,7 +14,7 @@ const cli = join(root, 'bin', 'pipeline.mjs');
 const wanted = process.argv.slice(2);
 const packs = readdirSync(join(root, 'packs')).filter((p) => (wanted.length ? wanted.includes(p) : p !== 'generic'));
 
-const browser = `npx playwright install ${process.env.CI ? '--with-deps ' : ''}chromium`;
+const browser = `node node_modules/playwright/cli.js install ${process.env.CI ? '--with-deps ' : ''}chromium`;
 const SETUP = {
   'browser-game': `cd shared/test-harness && npm ci --ignore-scripts && ${browser}`,
   'web-wasm-rust': `cd shared/test-harness && npm ci --ignore-scripts && ${browser}`,
@@ -24,6 +24,8 @@ const SETUP = {
 
 const env = {
   ...process.env,
+  npm_config_fetch_retries: '4',
+  PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: '120000',
   GIT_AUTHOR_NAME: 'Pack Test',
   GIT_AUTHOR_EMAIL: 'test@example.invalid',
   GIT_COMMITTER_NAME: 'Pack Test',
@@ -41,7 +43,7 @@ for (const pack of packs) {
     const setup = SETUP[pack];
     if (setup) {
       const installed = spawnSync(setup, { cwd: dir, shell: true, env, encoding: 'utf8' });
-      if (installed.status !== 0) throw new Error(`setup failed: ${installed.stderr.slice(-800)}`);
+      if (installed.status !== 0) throw new Error(`setup failed: ${(installed.stdout + installed.stderr).slice(-1600)}`);
     }
     const run = spawnSync('node', ['.pipeline/verify.mjs', 'full'], { cwd: dir, env, encoding: 'utf8', maxBuffer: 1 << 28 });
     report.ok = run.status === 0;
