@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Zero-dependency bundler: turns games/<slug>/src/ into one self-contained games/<slug>/index.html.
+// HTML bundler: turns games/<slug>/src/ into one self-contained games/<slug>/index.html.
 //
 //   node shared/tools/inline.mjs games/<slug> [--watch] [--out other.html]
 //
@@ -17,6 +17,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+const { parse } = createRequire(new URL('../test-harness/package.json', import.meta.url))('parse5');
 
 const args = process.argv.slice(2);
 const target = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out');
@@ -193,18 +195,36 @@ function bundleModules(entryFile) {
 
 function build() {
   let html = read(entry);
-  html = html.replace(/<link\s+[^>]*rel=["']stylesheet["'][^>]*>/gi, (tag) => {
-    const href = (tag.match(/href=["']([^"']+)["']/i) || [])[1];
-    if (!href) return tag;
-    if (isRemote(href)) throw new Error('remote stylesheet not allowed: ' + href);
-    return `<style>\n${safeStyle(inlineCss(path.resolve(srcDir, href)))}\n</style>`;
-  });
-  html = html.replace(/<script\s+([^>]*)src=["']([^"']+)["']([^>]*)><\/script>/gi, (tag, pre, src, post) => {
-    if (isRemote(src)) throw new Error('remote script not allowed: ' + src);
-    const file = path.resolve(srcDir, src);
-    if (/type=["']module["']/i.test(pre + post)) return `<script>\n"use strict";\n${safeScript(bundleModules(file))}\n</script>`;
-    return `<script>\n${safeScript(read(file))}\n</script>`;
-  });
+  const document = parse(html, { sourceCodeLocationInfo: true });
+  const edits = [];
+  function collect(node) {
+    const attributes = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]));
+    const script = node.tagName === 'script' && attributes.src;
+    const style = node.tagName === 'link' && attributes.rel?.toLowerCase() === 'stylesheet' && attributes.href;
+    if (script || style) {
+      const rel = script || style;
+      const file = path.resolve(srcDir, rel);
+      const relative = path.relative(srcDir, file);
+      if (isRemote(rel) || path.isAbsolute(relative) || relative.split(path.sep).includes('..')) {
+        throw new Error('expected a local asset in src');
+      }
+      const loc = node.sourceCodeLocation;
+      if (!loc || (script && !loc.endTag)) throw new Error('missing asset tag boundary');
+      let value;
+      if (style) value = '<style>\n' + safeStyle(inlineCss(file)) + '\n</style>';
+      else {
+        const module = attributes.type?.toLowerCase() === 'module';
+        const body = module ? '"use strict";\n' + bundleModules(file) : read(file);
+        value = '<script>\n' + safeScript(body) + '\n</script>';
+      }
+      edits.push({ start: loc.startOffset, end: loc.endOffset, value });
+    }
+    for (const child of node.childNodes ?? []) collect(child);
+  }
+  collect(document);
+  for (const { start, end, value } of edits.sort((a, b) => b.start - a.start)) {
+    html = html.slice(0, start) + value + html.slice(end);
+  }
   html = html.replace(/<!--\s*@inline\s+(\S+)\s+as\s+(\w+)\s*-->/g, (m, rel, name) => {
     const file = path.resolve(srcDir, rel);
     const raw = read(file);

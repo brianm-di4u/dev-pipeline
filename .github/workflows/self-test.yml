@@ -66,3 +66,17 @@ jobs:
         with:
           tool: ${{ matrix.tools }}
       - run: node tests/e2e/packs.mjs ${{ matrix.pack }}
+
+  required:
+    name: starter verification
+    needs: [test, actionlint, packs]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all matrix and lint results
+        env:
+          UNIT: ${{ needs.test.result }}
+          LINT: ${{ needs.actionlint.result }}
+          PACKS: ${{ needs.packs.result }}
+        run: test "$UNIT" = success && test "$LINT" = success && test "$PACKS" = success

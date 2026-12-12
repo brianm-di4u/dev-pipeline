@@ -2,26 +2,16 @@
   "permissions": {
     "defaultMode": "acceptEdits",
     "allow": [
-      "Bash(git *)",
-      "Bash(gh *)",
-      "Bash(node *)",
-      "Bash(npm *)",
-      "Bash(npx *)",
-      "Bash(python *)",
-      "Bash(py *)",
-      "Bash(cargo *)",
-      "Bash(trunk *)",
-      "Bash(adb *)",
-      "PowerShell(cargo *)",
-      "PowerShell(trunk *)",
-      "PowerShell(adb *)",
-      "PowerShell(git *)",
-      "PowerShell(gh *)",
-      "PowerShell(node *)",
-      "PowerShell(npm *)",
-      "PowerShell(npx *)",
-      "PowerShell(python *)",
-      "PowerShell(py *)"
+      "Bash(git status)",
+      "Bash(git diff --stat)",
+      "Bash(gh pr checks)",
+      "Bash(gh pr status)",
+      "Bash(gh run list)",
+      "PowerShell(git status)",
+      "PowerShell(git diff --stat)",
+      "PowerShell(gh pr checks)",
+      "PowerShell(gh pr status)",
+      "PowerShell(gh run list)"
     ],
     "deny": [
       "Read(./.env)",
@@ -38,7 +28,10 @@
       "mcp__terminal__open_terminal_tab",
       "mcp__ccd_pr__set_auto_merge",
       "mcp__computer-use",
-      "mcp__claude-in-chrome"
+      "mcp__claude-in-chrome",
+      "Read(~/.npmrc)",
+      "Read(~/.cargo/credentials.toml)",
+      "Read(~/.aws/**)"
     ]
   },
   "hooks": {
@@ -49,7 +42,9 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"],
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"
+            ],
             "onFailure": "block",
             "timeout": 15
           }
@@ -63,7 +58,9 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/format.mjs"],
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/format.mjs"
+            ],
             "timeout": 45
           }
         ]
