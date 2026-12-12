@@ -32,7 +32,11 @@
       {
         "name": "Install Rust tools",
         "uses": "taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2",
-        "with": { "tool": "cargo-deny,tauri-cli" }
+        "with": { "tool": "cargo-deny", "fallback": "cargo-install" }
+      },
+      {
+        "name": "Install the locked Tauri CLI from crates.io",
+        "run": "cargo install tauri-cli --locked --version \"=2.13.0\""
       },
       {
         "name": "Install the test harness and browser",

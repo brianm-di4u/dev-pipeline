@@ -45,8 +45,8 @@ jobs:
           - { pack: browser-game, os: ubuntu-latest }
           - { pack: node-ts, os: ubuntu-latest }
           - { pack: web-wasm-rust, os: ubuntu-latest, rust: true, targets: wasm32-unknown-unknown, tools: 'trunk,cargo-nextest,cargo-deny' }
-          - { pack: desktop-mobile, os: windows-latest, rust: true, targets: '', tools: 'cargo-deny,tauri-cli' }
-          - { pack: desktop-mobile, os: macos-latest, rust: true, targets: '', tools: 'cargo-deny,tauri-cli' }
+          - { pack: desktop-mobile, os: windows-latest, rust: true, targets: '', tools: 'cargo-deny' }
+          - { pack: desktop-mobile, os: macos-latest, rust: true, targets: '', tools: 'cargo-deny' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -65,6 +65,10 @@ jobs:
         if: ${{ matrix.rust }}
         with:
           tool: ${{ matrix.tools }}
+          fallback: cargo-install
+      - name: Install the locked Tauri CLI from crates.io
+        if: matrix.pack == 'desktop-mobile'
+        run: cargo install tauri-cli --locked --version "=2.13.0"
       - run: node tests/e2e/packs.mjs ${{ matrix.pack }}
 
   required:
