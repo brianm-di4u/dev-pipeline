@@ -61,7 +61,7 @@ jobs:
         with:
           targets: ${{ matrix.targets }}
           components: clippy, rustfmt
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2
+      - uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721
         if: ${{ matrix.rust }}
         with:
           tool: ${{ matrix.tools }}
